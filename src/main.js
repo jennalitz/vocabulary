@@ -56,3 +56,12 @@ function renderHome(container) {
 }
 
 navigate('home');
+
+// 請瀏覽器不要在空間不足時自動清除單字資料
+navigator.storage?.persist?.().catch(() => {});
+
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  navigator.serviceWorker
+    .register(`${import.meta.env.BASE_URL}sw.js`)
+    .catch((err) => console.warn('離線功能啟用失敗', err));
+}

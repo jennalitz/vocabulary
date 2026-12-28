@@ -69,6 +69,19 @@ export function renderStudy(container, navigate) {
   }
 
   function renderControls() {
+    const shuffleBtn = el(
+      'button',
+      {
+        class: 'btn btn-secondary',
+        type: 'button',
+        disabled: order.length < 2,
+        onClick: () => {
+          shuffleOrder();
+          renderAll();
+        },
+      },
+      '🔀 隨機排序 / 重新洗牌'
+    );
     return el('div', { class: 'card control-bar' }, [
       el('input', {
         class: 'input',
@@ -78,22 +91,12 @@ export function renderStudy(container, navigate) {
         onInput: (event) => {
           keyword = event.target.value;
           applyFilter();
-          renderAll();
+          // 只更新單字卡，保留搜尋框焦點（否則手機鍵盤會收起、中文輸入會中斷）
+          shuffleBtn.disabled = order.length < 2;
+          renderBody();
         },
       }),
-      el(
-        'button',
-        {
-          class: 'btn btn-secondary',
-          type: 'button',
-          disabled: order.length < 2,
-          onClick: () => {
-            shuffleOrder();
-            renderAll();
-          },
-        },
-        '🔀 隨機排序 / 重新洗牌'
-      ),
+      shuffleBtn,
     ]);
   }
 
@@ -180,10 +183,19 @@ export function renderStudy(container, navigate) {
     ]);
   }
 
+  const body = el('div');
+
+  function renderBody() {
+    clear(body);
+    body.appendChild(renderCard());
+    body.appendChild(renderNav());
+  }
+
   function renderAll() {
+    renderBody();
     clear(container);
     container.appendChild(
-      el('div', { class: 'view view-study' }, [renderHeader(), renderControls(), renderCard(), renderNav()])
+      el('div', { class: 'view view-study' }, [renderHeader(), renderControls(), body])
     );
   }
 

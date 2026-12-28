@@ -1,6 +1,8 @@
 // 功能一：單字管理
 import { loadWords, saveWords } from '../services/storage.js';
 import { parseExcelFile } from '../services/excel.js';
+import { downloadBackup, restoreBackup } from '../services/backup.js';
+import { createPhotoImport } from './photoImport.js';
 import { el, clear } from '../utils/dom.js';
 import { generateId } from '../utils/id.js';
 import { confirmDialog } from '../utils/modal.js';
@@ -14,6 +16,8 @@ export function renderVocabulary(container, navigate) {
   let formError = '';
   let bulkError = '';
   let bulkResultMsg = '';
+  let backupMsg = '';
+  let backupError = '';
 
   function persist() {
     saveWords(words);
@@ -184,14 +188,14 @@ export function renderVocabulary(container, navigate) {
     renderAll();
   }
 
-  function confirmImport() {
-    if (!previewItems) return;
+  /** 將預覽資料加入單字庫（Excel 與照片匯入共用），回傳統計筆數 */
+  function importItems(items) {
     let success = 0;
     let fail = 0;
     let duplicate = 0;
 
-    for (const item of previewItems) {
-      if (!item.valid) {
+    for (const item of items) {
+      if (!item.english.trim() || !item.chinese.trim()) {
         fail += 1;
         continue;
       }
@@ -208,10 +212,39 @@ export function renderVocabulary(container, navigate) {
     }
 
     persist();
-    importSummary = { success, fail, duplicate };
+    return { success, fail, duplicate };
+  }
+
+  function confirmImport() {
+    if (!previewItems) return;
+    importSummary = importItems(previewItems);
     previewItems = null;
     renderAll();
   }
+
+  async function handleRestoreChange(event) {
+    const file = event.target.files && event.target.files[0];
+    if (!file) return;
+    backupMsg = '';
+    backupError = '';
+    try {
+      const { added, merged } = restoreBackup(await file.text());
+      words = loadWords();
+      backupMsg = `還原完成：新增 ${added} 筆、已存在 ${merged} 筆。`;
+    } catch (err) {
+      backupError = err.message;
+    }
+    renderAll();
+  }
+
+  const photoImport = createPhotoImport({
+    isDuplicate,
+    onImport: (items) => {
+      const summary = importItems(items);
+      renderAll();
+      return summary;
+    },
+  });
 
   function cancelImport() {
     previewItems = null;
@@ -332,7 +365,23 @@ export function renderVocabulary(container, navigate) {
     return el('div', { class: 'card form-card' }, children);
   }
 
-  function renderList() {
+  function renderBackupSection() {
+    return el('div', { class: 'card form-card' }, [
+      el('h3', { class: 'card-title' }, '備份與還原'),
+      el('p', { class: 'hint-text' }, '單字只存在目前這台裝置。換手機或要把電腦的單字搬到手機時，先下載備份檔，再到另一台裝置選擇該檔案還原；還原不會刪除現有單字。'),
+      el('div', { class: 'form-actions' }, [
+        el('button', { class: 'btn btn-secondary', type: 'button', onClick: downloadBackup }, '下載備份檔'),
+        el('label', { class: 'btn btn-secondary photo-button' }, [
+          '從備份檔還原',
+          el('input', { class: 'visually-hidden', type: 'file', accept: '.json,application/json', onChange: handleRestoreChange }),
+        ]),
+      ]),
+      backupMsg ? el('p', { class: 'form-success' }, backupMsg) : null,
+      backupError ? el('p', { class: 'form-error' }, backupError) : null,
+    ]);
+  }
+
+  function renderListResults() {
     const keyword = searchKeyword.trim().toLowerCase();
     const filtered = keyword
       ? words.filter(
@@ -345,11 +394,11 @@ export function renderVocabulary(container, navigate) {
         return buildEditRow(w);
       }
       return el('tr', {}, [
-        el('td', {}, w.english),
-        el('td', {}, w.chinese),
-        el('td', {}, w.example || '—'),
-        el('td', {}, w.familiar ? '已熟悉' : '需加強'),
-        el('td', {}, String(w.wrongCount)),
+        el('td', { dataset: { label: '英文' } }, w.english),
+        el('td', { dataset: { label: '中文' } }, w.chinese),
+        el('td', { dataset: { label: '例句' } }, w.example || '—'),
+        el('td', { dataset: { label: '狀態' } }, w.familiar ? '已熟悉' : '需加強'),
+        el('td', { dataset: { label: '答錯次數' } }, String(w.wrongCount)),
         el('td', { class: 'row-actions' }, [
           el('button', { class: 'btn btn-ghost btn-sm', type: 'button', onClick: () => startEdit(w.id) }, '編輯'),
           el('button', { class: 'btn btn-danger btn-sm', type: 'button', onClick: () => deleteWord(w.id) }, '刪除'),
@@ -357,6 +406,27 @@ export function renderVocabulary(container, navigate) {
       ]);
     });
 
+    return filtered.length === 0
+      ? el('p', { class: 'empty-text' }, words.length === 0 ? '尚未新增任何單字。' : '找不到符合搜尋條件的單字。')
+      : el('div', { class: 'table-wrap' }, [
+          el('table', { class: 'data-table word-table' }, [
+            el('thead', {}, [
+              el('tr', {}, [
+                el('th', {}, '英文'),
+                el('th', {}, '中文'),
+                el('th', {}, '例句'),
+                el('th', {}, '狀態'),
+                el('th', {}, '答錯次數'),
+                el('th', {}, '操作'),
+              ]),
+            ]),
+            el('tbody', {}, rows),
+          ]),
+        ]);
+  }
+
+  function renderList() {
+    const results = el('div', {}, [renderListResults()]);
     return el('div', { class: 'card' }, [
       el('div', { class: 'list-header' }, [
         el('h3', { class: 'card-title' }, '單字清單'),
@@ -366,28 +436,14 @@ export function renderVocabulary(container, navigate) {
           placeholder: '搜尋英文或中文…',
           value: searchKeyword,
           onInput: (event) => {
+            // 只更新結果，保留搜尋框焦點（否則手機鍵盤會收起、中文輸入會中斷）
             searchKeyword = event.target.value;
-            renderAll();
+            clear(results);
+            results.appendChild(renderListResults());
           },
         }),
       ]),
-      filtered.length === 0
-        ? el('p', { class: 'empty-text' }, words.length === 0 ? '尚未新增任何單字。' : '找不到符合搜尋條件的單字。')
-        : el('div', { class: 'table-wrap' }, [
-            el('table', { class: 'data-table' }, [
-              el('thead', {}, [
-                el('tr', {}, [
-                  el('th', {}, '英文'),
-                  el('th', {}, '中文'),
-                  el('th', {}, '例句'),
-                  el('th', {}, '狀態'),
-                  el('th', {}, '答錯次數'),
-                  el('th', {}, '操作'),
-                ]),
-              ]),
-              el('tbody', {}, rows),
-            ]),
-          ]),
+      results,
       el('div', { class: 'form-actions' }, [
         el(
           'button',
@@ -409,11 +465,11 @@ export function renderVocabulary(container, navigate) {
     };
 
     return el('tr', { class: 'row-editing' }, [
-      el('td', {}, [englishInput]),
-      el('td', {}, [chineseInput]),
-      el('td', {}, [exampleInput]),
-      el('td', {}, w.familiar ? '已熟悉' : '需加強'),
-      el('td', {}, String(w.wrongCount)),
+      el('td', { dataset: { label: '英文' } }, [englishInput]),
+      el('td', { dataset: { label: '中文' } }, [chineseInput]),
+      el('td', { dataset: { label: '例句' } }, [exampleInput]),
+      el('td', { dataset: { label: '狀態' } }, w.familiar ? '已熟悉' : '需加強'),
+      el('td', { dataset: { label: '答錯次數' } }, String(w.wrongCount)),
       el('td', { class: 'row-actions' }, [
         el('button', { class: 'btn btn-primary btn-sm', type: 'button', onClick: save }, '儲存'),
         el('button', { class: 'btn btn-ghost btn-sm', type: 'button', onClick: cancelEdit }, '取消'),
@@ -425,14 +481,17 @@ export function renderVocabulary(container, navigate) {
     clear(container);
     const wrap = el('div', { class: 'view view-vocabulary' }, [
       renderHeader(),
+      photoImport.node,
       renderAddForm(),
       renderBulkForm(),
       renderImportSection(),
       previewItems ? renderPreviewTable() : null,
       renderList(),
+      renderBackupSection(),
     ]);
     container.appendChild(wrap);
   }
 
   renderAll();
+  return photoImport.destroy; // 離開畫面時中止尚未完成的照片辨識
 }

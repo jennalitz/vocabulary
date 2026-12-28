@@ -1,4 +1,4 @@
-// localStorage 存取層：統一管理三個 key，並防止資料損壞或格式錯誤造成整個 App 崩潰
+// localStorage 存取層：統一管理所有 key，並防止資料損壞或格式錯誤造成整個 App 崩潰
 import { generateId } from '../utils/id.js';
 import { SAMPLE_WORDS } from '../data/sampleWords.js';
 
@@ -6,6 +6,7 @@ export const STORAGE_KEYS = {
   WORDS: 'vocabulary_words',
   REVIEW: 'vocabulary_review',
   SETTINGS: 'vocabulary_settings',
+  API_KEY: 'vocabulary_api_key',
 };
 
 /** 安全讀取 localStorage 中的 JSON 資料，格式錯誤或損壞時回傳 fallback */
@@ -29,7 +30,7 @@ function safeWriteJSON(key, value) {
   }
 }
 
-function isValidWord(word) {
+export function isValidWord(word) {
   return (
     word &&
     typeof word === 'object' &&
@@ -102,4 +103,23 @@ export function loadSettings() {
 export function saveSettings(settings) {
   const current = loadSettings();
   safeWriteJSON(STORAGE_KEYS.SETTINGS, { ...current, ...settings });
+}
+
+/** 讀取照片辨識用的 Claude API 金鑰（純字串，只存在本裝置，不納入備份） */
+export function loadApiKey() {
+  return localStorage.getItem(STORAGE_KEYS.API_KEY) || '';
+}
+
+/** 儲存金鑰，回傳是否成功 */
+export function saveApiKey(key) {
+  try {
+    localStorage.setItem(STORAGE_KEYS.API_KEY, key);
+    return true;
+  } catch {
+    return false; // 不記錄錯誤內容，避免金鑰出現在主控台
+  }
+}
+
+export function clearApiKey() {
+  localStorage.removeItem(STORAGE_KEYS.API_KEY);
 }
