@@ -2,7 +2,6 @@
 import { loadWords, saveWords } from '../services/storage.js';
 import { parseExcelFile } from '../services/excel.js';
 import { downloadBackup, restoreBackup } from '../services/backup.js';
-import { createPhotoImport } from './photoImport.js';
 import { el, clear } from '../utils/dom.js';
 import { generateId } from '../utils/id.js';
 import { confirmDialog } from '../utils/modal.js';
@@ -188,14 +187,14 @@ export function renderVocabulary(container, navigate) {
     renderAll();
   }
 
-  /** 將預覽資料加入單字庫（Excel 與照片匯入共用），回傳統計筆數 */
-  function importItems(items) {
+  function confirmImport() {
+    if (!previewItems) return;
     let success = 0;
     let fail = 0;
     let duplicate = 0;
 
-    for (const item of items) {
-      if (!item.english.trim() || !item.chinese.trim()) {
+    for (const item of previewItems) {
+      if (!item.valid) {
         fail += 1;
         continue;
       }
@@ -212,12 +211,7 @@ export function renderVocabulary(container, navigate) {
     }
 
     persist();
-    return { success, fail, duplicate };
-  }
-
-  function confirmImport() {
-    if (!previewItems) return;
-    importSummary = importItems(previewItems);
+    importSummary = { success, fail, duplicate };
     previewItems = null;
     renderAll();
   }
@@ -236,15 +230,6 @@ export function renderVocabulary(container, navigate) {
     }
     renderAll();
   }
-
-  const photoImport = createPhotoImport({
-    isDuplicate,
-    onImport: (items) => {
-      const summary = importItems(items);
-      renderAll();
-      return summary;
-    },
-  });
 
   function cancelImport() {
     previewItems = null;
@@ -371,7 +356,7 @@ export function renderVocabulary(container, navigate) {
       el('p', { class: 'hint-text' }, '單字只存在目前這台裝置。換手機或要把電腦的單字搬到手機時，先下載備份檔，再到另一台裝置選擇該檔案還原；還原不會刪除現有單字。'),
       el('div', { class: 'form-actions' }, [
         el('button', { class: 'btn btn-secondary', type: 'button', onClick: downloadBackup }, '下載備份檔'),
-        el('label', { class: 'btn btn-secondary photo-button' }, [
+        el('label', { class: 'btn btn-secondary file-button' }, [
           '從備份檔還原',
           el('input', { class: 'visually-hidden', type: 'file', accept: '.json,application/json', onChange: handleRestoreChange }),
         ]),
@@ -481,7 +466,6 @@ export function renderVocabulary(container, navigate) {
     clear(container);
     const wrap = el('div', { class: 'view view-vocabulary' }, [
       renderHeader(),
-      photoImport.node,
       renderAddForm(),
       renderBulkForm(),
       renderImportSection(),
@@ -493,5 +477,4 @@ export function renderVocabulary(container, navigate) {
   }
 
   renderAll();
-  return photoImport.destroy; // 離開畫面時中止尚未完成的照片辨識
 }

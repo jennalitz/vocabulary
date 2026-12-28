@@ -1,4 +1,4 @@
-// 備份與還原：將單字、錯題與設定存成 JSON 檔，用來在電腦與手機之間搬移資料（不包含 API 金鑰）
+// 備份與還原：將單字、錯題與設定存成 JSON 檔，用來在電腦與手機之間搬移資料
 import { generateId } from '../utils/id.js';
 import {
   isValidWord,

@@ -807,7 +807,7 @@ select:focus {
   gap: var(--space-2);
 }
 
-/* ===== 照片匯入 ===== */
+/* ===== 檔案選擇按鈕 ===== */
 .visually-hidden {
   position: absolute;
   width: 1px;
@@ -817,94 +817,13 @@ select:focus {
   clip-path: inset(50%);
 }
 
-.photo-button {
+.file-button {
   position: relative;
 }
 
-.photo-button:focus-within {
+.file-button:focus-within {
   outline: 3px solid rgba(37, 99, 235, 0.35);
   outline-offset: 1px;
-}
-
-.photo-progress,
-.photo-key-row,
-.photo-item-top {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-}
-
-.photo-progress {
-  justify-content: space-between;
-  padding: var(--space-3);
-  border-radius: var(--radius-md);
-  background: var(--color-accent-soft);
-  color: var(--color-accent-dark);
-  font-weight: 600;
-}
-
-.photo-key-row {
-  margin-top: var(--space-3);
-  color: var(--color-text-secondary);
-  font-size: 0.85rem;
-}
-
-.photo-preview {
-  margin-top: var(--space-5);
-}
-
-.photo-summary {
-  font-weight: 700;
-}
-
-.photo-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
-.photo-item {
-  padding: var(--space-4) 0;
-  border-bottom: 1px solid var(--color-divider);
-}
-
-.photo-item-top {
-  margin-bottom: var(--space-2);
-}
-
-.photo-item-top .btn {
-  margin-left: auto;
-}
-
-.photo-item-number {
-  color: var(--color-text-secondary);
-  font-weight: 700;
-}
-
-.photo-item-fields {
-  display: grid;
-  grid-template-columns: 1fr 1fr 2fr;
-  gap: var(--space-2);
-}
-
-.badge-ready {
-  background: var(--color-success-soft);
-  color: #15803d;
-}
-
-.badge-uncertain {
-  background: var(--color-warning-soft);
-  color: #92400e;
-}
-
-.badge-invalid {
-  background: var(--color-danger-soft);
-  color: #b91c1c;
-}
-
-.badge-duplicate {
-  background: var(--color-divider);
-  color: #475569;
 }
 
 /* ===== 響應式 ===== */
@@ -923,10 +842,6 @@ select:focus {
 
   .btn-sm {
     min-height: 40px;
-  }
-
-  .photo-item-fields {
-    grid-template-columns: 1fr;
   }
 
   /* 單字清單改為逐筆卡片，不需左右捲動 */

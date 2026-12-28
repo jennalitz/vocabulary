@@ -57,6 +57,9 @@ function renderHome(container) {
 
 navigate('home');
 
+// 清除已移除的照片辨識功能可能留下的 API 金鑰
+localStorage.removeItem('vocabulary_api_key');
+
 // 請瀏覽器不要在空間不足時自動清除單字資料
 navigator.storage?.persist?.().catch(() => {});
 

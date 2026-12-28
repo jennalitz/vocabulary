@@ -1,4 +1,4 @@
-// Service Worker：讓已安裝到手機的 App 在沒有網路時仍可開啟（照片辨識仍需網路）
+// Service Worker：讓已安裝到手機的 App 在沒有網路時仍可開啟
 const CACHE = 'vocabulary-v1';
 
 self.addEventListener('install', (event) => {
@@ -19,7 +19,7 @@ self.addEventListener('install', (event) => {
 
 self.addEventListener('activate', (event) => event.waitUntil(self.clients.claim()));
 
-// 網路優先、離線時使用快取；只處理本站檔案，絕不快取 API 請求
+// 網路優先、離線時使用快取；只處理本站檔案
 self.addEventListener('fetch', (event) => {
   const { request } = event;
   if (request.method !== 'GET' || new URL(request.url).origin !== self.location.origin) return;
