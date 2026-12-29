@@ -446,6 +446,12 @@ select:focus {
   color: var(--color-text-secondary);
 }
 
+.sync-status {
+  margin-top: var(--space-2);
+  color: var(--color-text-secondary);
+  font-size: 0.85rem;
+}
+
 .home-grid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);

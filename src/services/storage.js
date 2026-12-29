@@ -8,6 +8,9 @@ export const STORAGE_KEYS = {
   SETTINGS: 'vocabulary_settings',
 };
 
+/** 單字或錯題清單儲存後觸發，供跨裝置同步使用 */
+export const CHANGE_EVENT = 'vocabulary-change';
+
 /** 安全讀取 localStorage 中的 JSON 資料，格式錯誤或損壞時回傳 fallback */
 function safeReadJSON(key, fallback) {
   const raw = localStorage.getItem(key);
@@ -74,6 +77,7 @@ export function loadWords() {
 
 export function saveWords(words) {
   safeWriteJSON(STORAGE_KEYS.WORDS, Array.isArray(words) ? words : []);
+  window.dispatchEvent(new Event(CHANGE_EVENT));
 }
 
 /** 讀取錯題複習清單（儲存單字 id 陣列） */
@@ -85,6 +89,7 @@ export function loadReviewIds() {
 
 export function saveReviewIds(ids) {
   safeWriteJSON(STORAGE_KEYS.REVIEW, Array.isArray(ids) ? [...new Set(ids)] : []);
+  window.dispatchEvent(new Event(CHANGE_EVENT));
 }
 
 const DEFAULT_SETTINGS = {

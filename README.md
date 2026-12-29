@@ -1,11 +1,12 @@
 # 英文單字背誦 App
 
-使用 Vite + 原生 HTML / CSS / JavaScript 打造的英文單字背誦工具。所有資料儲存在瀏覽器 `localStorage`，不需要後端伺服器、不需要登入。
+使用 Vite + 原生 HTML / CSS / JavaScript 打造的英文單字背誦工具。資料儲存在瀏覽器 `localStorage`，不需要後端伺服器；可選擇透過 GitHub 私人 Gist 跨裝置同步。
 
 ## 功能總覽
 
 - **單字管理**：手動新增（含批次新增）、編輯、刪除單字；支援 Excel（.xlsx / .xls）匯入，匯入前會顯示預覽及成功／失敗／重複筆數；提供清除全部單字功能（需二次確認）。
 - **備份與還原**：以 JSON 檔在不同裝置間搬移單字與學習紀錄（合併，不刪除現有資料）。
+- **跨裝置同步（選用）**：以 GitHub 權杖（僅需 `gist` 權限）將單字、熟悉度與錯題雙向同步到使用者自己的私人 Gist；採三方合併，刪除也會同步。設定方式見 `手機操作說明.md`。
 - **手機使用**：可加入主畫面，離線也能開啟。操作方式見 `手機操作說明.md`。
 - **背誦單字**：卡片式單字卡，預設只顯示英文，點擊卡片或「顯示答案」按鈕才顯示中文與例句；提供英文發音、搜尋、隨機排序、上一個／下一個、進度顯示、標記已熟悉／需加強。
 - **單字測驗**：支援「看中文選英文」與「看英文選中文」兩種模式，四選一，可選擇 5 / 10 / 20 / 全部題數；即時顯示對錯與正確率，答錯自動加入錯題複習區；結束後可再測一次、前往複習或返回首頁。
@@ -54,11 +55,12 @@ npm run build
 
 ## 資料儲存方式
 
-所有資料儲存在瀏覽器的 `localStorage`，共使用三個 key：
+所有資料儲存在瀏覽器的 `localStorage`，共使用四個 key：
 
 - `vocabulary_words`：所有單字資料
 - `vocabulary_review`：錯題複習清單（單字 id 陣列）
 - `vocabulary_settings`：使用者設定（例如上次選擇的測驗模式與題數）
+- `vocabulary_sync`：同步設定（權杖、Gist id、上次同步的內容）；未開啟同步時不存在，也不會寫入備份檔
 
 每筆單字資料結構如下：
 
@@ -93,11 +95,14 @@ src/
     speech.js                 Web Speech API 封裝
     excel.js                   Excel 檔案解析（xlsx 套件）
     backup.js                  備份與還原
+    sync.js                    跨裝置同步（GitHub Gist）
+    syncMerge.js               同步的三方合併規則
   modules/
     vocabulary.js             單字管理畫面與邏輯
     study.js                  背誦單字（單字卡）畫面與邏輯
     quiz.js                   單字測驗畫面與邏輯
     review.js                 錯題複習畫面與邏輯
+    syncPanel.js              同步狀態與設定卡片
   utils/
     dom.js                    安全建立 DOM 元素的輔助函式（避免 innerHTML）
     id.js                     唯一 id 產生器

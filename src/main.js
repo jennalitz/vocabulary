@@ -2,7 +2,9 @@
 import './style.css';
 import { mount } from './utils/router.js';
 import { el } from './utils/dom.js';
-import { loadWords, loadReviewIds } from './services/storage.js';
+import { STORAGE_KEYS, loadWords, loadReviewIds } from './services/storage.js';
+import { initSync, syncNow } from './services/sync.js';
+import { renderSyncStatus } from './modules/syncPanel.js';
 import { renderVocabulary } from './modules/vocabulary.js';
 import { renderStudy } from './modules/study.js';
 import { renderQuiz } from './modules/quiz.js';
@@ -18,9 +20,22 @@ const VIEWS = {
 
 const root = document.querySelector('#app');
 
+let currentView = 'home';
+let interacted = false; // 進入目前畫面後是否操作過
+
+function show(view) {
+  currentView = VIEWS[view] ? view : 'home';
+  interacted = false;
+  mount(root, VIEWS[currentView], navigate);
+}
+
 function navigate(view) {
-  const renderFn = VIEWS[view] || renderHome;
-  mount(root, renderFn, navigate);
+  show(view);
+  if (currentView === 'home') syncNow();
+}
+
+for (const type of ['pointerdown', 'keydown', 'input']) {
+  document.addEventListener(type, () => (interacted = true), true);
 }
 
 function renderHome(container) {
@@ -39,6 +54,7 @@ function renderHome(container) {
       el('header', { class: 'home-header' }, [
         el('h1', { class: 'home-title' }, '英文單字背誦 App'),
         el('p', { class: 'home-subtitle' }, '用卡片式介面輕鬆背單字、做測驗、複習錯題'),
+        renderSyncStatus(navigate),
       ]),
       el(
         'div',
@@ -55,7 +71,18 @@ function renderHome(container) {
   );
 }
 
-navigate('home');
+show('home');
+
+// 各畫面會把單字留在記憶體中，操作到一半時不能換掉底下的資料，否則會被舊資料蓋回去
+initSync({
+  canApply: (force) => currentView === 'home' || !interacted || (force && currentView === 'vocabulary'),
+  onApplied: () => show(currentView),
+});
+
+// 另一個分頁改了單字時重新載入畫面，避免用舊資料覆蓋
+window.addEventListener('storage', (event) => {
+  if (event.key === STORAGE_KEYS.WORDS || event.key === STORAGE_KEYS.REVIEW) show(currentView);
+});
 
 // 清除已移除的照片辨識功能可能留下的 API 金鑰
 localStorage.removeItem('vocabulary_api_key');

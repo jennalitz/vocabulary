@@ -2,6 +2,8 @@
 import { loadWords, saveWords } from '../services/storage.js';
 import { parseExcelFile } from '../services/excel.js';
 import { downloadBackup, restoreBackup } from '../services/backup.js';
+import { isSyncEnabled } from '../services/sync.js';
+import { renderSyncSection } from './syncPanel.js';
 import { el, clear } from '../utils/dom.js';
 import { generateId } from '../utils/id.js';
 import { confirmDialog } from '../utils/modal.js';
@@ -158,7 +160,7 @@ export function renderVocabulary(container, navigate) {
     if (!words.length) return;
     const confirmed = await confirmDialog({
       title: '清除所有單字',
-      message: `即將刪除全部 ${words.length} 筆單字資料，此操作無法復原，確定要繼續嗎？`,
+      message: `即將刪除全部 ${words.length} 筆單字資料，${isSyncEnabled() ? '其他同步中的裝置也會一起清除，' : ''}此操作無法復原，確定要繼續嗎？`,
       confirmText: '全部清除',
     });
     if (!confirmed) return;
@@ -353,7 +355,7 @@ export function renderVocabulary(container, navigate) {
   function renderBackupSection() {
     return el('div', { class: 'card form-card' }, [
       el('h3', { class: 'card-title' }, '備份與還原'),
-      el('p', { class: 'hint-text' }, '單字只存在目前這台裝置。換手機或要把電腦的單字搬到手機時，先下載備份檔，再到另一台裝置選擇該檔案還原；還原不會刪除現有單字。'),
+      el('p', { class: 'hint-text' }, '下載備份檔可保留一份單字與學習紀錄，需要時再還原；還原不會刪除現有單字。'),
       el('div', { class: 'form-actions' }, [
         el('button', { class: 'btn btn-secondary', type: 'button', onClick: downloadBackup }, '下載備份檔'),
         el('label', { class: 'btn btn-secondary file-button' }, [
@@ -471,6 +473,7 @@ export function renderVocabulary(container, navigate) {
       renderImportSection(),
       previewItems ? renderPreviewTable() : null,
       renderList(),
+      renderSyncSection(),
       renderBackupSection(),
     ]);
     container.appendChild(wrap);

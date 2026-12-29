@@ -26,11 +26,16 @@ self.addEventListener('fetch', (event) => {
   event.respondWith(
     (async () => {
       const cache = await caches.open(CACHE);
-      const key = request.mode === 'navigate' ? './' : request;
+      const isPage = request.mode === 'navigate';
+      const key = isPage ? './' : request;
       try {
-        const response = await fetch(request);
-        if (response.ok) event.waitUntil(cache.put(key, response.clone()));
-        return response;
+        // 首頁一律向伺服器確認版本，避免部署新版後仍拿到指向已刪除檔案的舊首頁（畫面會空白）
+        const response = await (isPage ? fetch(request.url, { cache: 'no-cache' }) : fetch(request));
+        if (response.ok) {
+          event.waitUntil(cache.put(key, response.clone()));
+          return response;
+        }
+        return (await cache.match(key)) || response;
       } catch (err) {
         const cached = await cache.match(key);
         if (cached) return cached;
